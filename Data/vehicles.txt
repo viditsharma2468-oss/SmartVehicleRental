@@ -1,0 +1,4 @@
+Car|1|Maruti Swift|1500.00|1|5
+Car|2|Hyundai i20|1800.00|1|5
+Bike|3|Honda Activa|400.00|1|110
+Bike|4|Royal Enfield 350|900.00|1|350

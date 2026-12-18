@@ -1,0 +1,18 @@
+
+================ FINAL INVOICE =================
+Invoice / Rental ID : #2
+Status              : Returned (Paid)
+------------------------------------------------
+Customer            : Sara Ali (ID: 1)
+Phone               : 03001112233
+Vehicle             : [Car] Maruti Swift (ID: 1)
+------------------------------------------------
+Planned Days        : 2
+Actual Days Used    : 2
+Extra / Late Days   : 0
+Rate Per Day        : Rs. 1500.00
+Base Rental Charge  : Rs. 3000.00
+Late Fee (1.5x/day) : Rs. 0.00
+------------------------------------------------
+GRAND TOTAL         : Rs. 3000.00
+================================================

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Vehicle Rental Management System</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 17h14M6 12l2-5h8l2 5M5 12h14v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-5z"/>
+            <circle cx="7.5" cy="14.5" r="1"/>
+            <circle cx="16.5" cy="14.5" r="1"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Smart Vehicle Rental</h1>
+          <p>Full-Stack Fleet, Booking, Late-Fee &amp; Invoice Portal</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="sync-pill" id="syncStatus">Synced with Data/</span>
+        <button class="btn btn-ghost" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="System Metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Total Fleet</span>
+        <strong class="kpi-value" id="kpiTotalVehicles">0</strong>
+        <span class="kpi-sub">Cars &amp; Bikes</span>
+      </article>
+      <article class="kpi-card accent-green">
+        <span class="kpi-label">Available Now</span>
+        <strong class="kpi-value" id="kpiAvailableVehicles">0</strong>
+        <span class="kpi-sub">Ready to rent</span>
+      </article>
+      <article class="kpi-card accent-amber">
+        <span class="kpi-label">Active Rentals</span>
+        <strong class="kpi-value" id="kpiActiveRentals">0</strong>
+        <span class="kpi-sub">Currently on road</span>
+      </article>
+      <article class="kpi-card accent-indigo">
+        <span class="kpi-label">Realized Revenue</span>
+        <strong class="kpi-value" id="kpiRevenue">Rs. 0.00</strong>
+        <span class="kpi-sub" id="kpiLateFeesSub">Includes Rs. 0.00 late fees</span>
+      </article>
+    </section>
+
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="fleet" type="button">Fleet &amp; Search</button>
+      <button class="tab-btn" data-tab="rentals" type="button">Rent &amp; Return</button>
+      <button class="tab-btn" data-tab="customers" type="button">Customers</button>
+      <button class="tab-btn" data-tab="history" type="button">History &amp; Invoices</button>
+      <button class="tab-btn" data-tab="admin" type="button">Admin Panel</button>
+    </nav>
+
+    <main class="tab-content">
+      <!-- FLEET & SEARCH TAB -->
+      <section class="panel active" id="tab-fleet">
+        <div class="card filter-bar">
+          <div class="filter-group grow">
+            <label for="searchModel">Search Model</label>
+            <input type="text" id="searchModel" placeholder="e.g. Swift, Activa, Royal..." />
+          </div>
+          <div class="filter-group">
+            <label for="filterType">Type</label>
+            <select id="filterType">
+              <option value="All">All Vehicles</option>
+              <option value="Car">Cars Only</option>
+              <option value="Bike">Bikes Only</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterMaxRent">Max Rent / Day (Rs)</label>
+            <input type="number" id="filterMaxRent" min="1" placeholder="Any" />
+          </div>
+          <div class="filter-group checkbox-wrap">
+            <label class="checkbox-label">
+              <input type="checkbox" id="filterAvailable" />
+              <span>Available Only</span>
+            </label>
+          </div>
+          <button class="btn btn-secondary" id="clearFiltersBtn" type="button">Clear</button>
+        </div>
+
+        <div class="vehicle-grid" id="vehicleGrid"></div>
+      </section>
+
+      <!-- RENT & RETURN TAB -->
+      <section class="panel" id="tab-rentals">
+        <div class="two-col">
+          <div class="card">
+            <h2>Book a Vehicle</h2>
+            <p class="muted">Select a registered customer and an available vehicle to generate a booking receipt.</p>
+            <form id="rentForm" class="stack-form">
+              <div class="form-field">
+                <label for="rentCustomer">Customer</label>
+                <select id="rentCustomer" required></select>
+              </div>
+              <div class="form-field">
+                <label for="rentVehicle">Available Vehicle</label>
+                <select id="rentVehicle" required></select>
+              </div>
+              <div class="form-field">
+                <label for="rentDays">Planned Rental Days (1 - 365)</label>
+                <input type="number" id="rentDays" min="1" max="365" value="2" required />
+              </div>
+              <div class="estimate-box" id="rentEstimateBox">
+                <span>Estimated Base Total</span>
+                <strong id="rentEstimateAmount">Rs. 0.00</strong>
+              </div>
+              <button class="btn btn-primary" type="submit">Confirm Booking</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Active Rentals (Return &amp; Late Fee)</h2>
+            <p class="muted">Policy: Returns past planned days incur <strong>1.5x daily rent</strong> per extra day.</p>
+            <div id="activeRentalsList" class="active-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS TAB -->
+      <section class="panel" id="tab-customers">
+        <div class="two-col">
+          <div class="card">
+            <h2>Register New Customer</h2>
+            <form id="customerForm" class="stack-form">
+              <div class="form-field">
+                <label for="custName">Full Name</label>
+                <input type="text" id="custName" minlength="2" maxlength="50" placeholder="e.g. Rahul Sharma" required />
+              </div>
+              <div class="form-field">
+                <label for="custPhone">Phone Number (10 - 15 digits)</label>
+                <input type="text" id="custPhone" minlength="10" maxlength="16" placeholder="e.g. 9876543210" required />
+              </div>
+              <button class="btn btn-primary" type="submit">Register Customer</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header-row">
+              <h2>Registered Customers</h2>
+              <input type="text" id="searchCustomer" class="compact-input" placeholder="Search name, phone, ID..." />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Phone</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY & INVOICES TAB -->
+      <section class="panel" id="tab-history">
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Rental History &amp; Printable Invoices</h2>
+            <div class="pill-group" id="historyFilterGroup">
+              <button class="pill active" data-status="all" type="button">All</button>
+              <button class="pill" data-status="active" type="button">Active</button>
+              <button class="pill" data-status="returned" type="button">Returned</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rent ID</th>
+                  <th>Customer</th>
+                  <th>Vehicle</th>
+                  <th>Planned</th>
+                  <th>Actual</th>
+                  <th>Base (Rs)</th>
+                  <th>Late Fee</th>
+                  <th>Total (Rs)</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN PANEL TAB -->
+      <section class="panel" id="tab-admin">
+        <div id="adminLoginCard" class="card narrow-card">
+          <h2>Admin Login</h2>
+          <p class="muted">Demo credentials: <code>admin</code> / <code>admin123</code></p>
+          <form id="adminLoginForm" class="stack-form">
+            <div class="form-field">
+              <label for="adminUser">Username</label>
+              <input type="text" id="adminUser" placeholder="admin" required />
+            </div>
+            <div class="form-field">
+              <label for="adminPass">Password</label>
+              <input type="password" id="adminPass" placeholder="admin123" required />
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" type="submit">Sign In</button>
+              <button class="btn btn-secondary" id="fillDemoAdminBtn" type="button">Fill Demo</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="adminWorkspace" class="hidden">
+          <div class="admin-banner card">
+            <div>
+              <h2>Admin Fleet &amp; Revenue Console</h2>
+              <p class="muted">Authenticated as <strong>admin</strong>. Changes save immediately to <code>Data/</code>.</p>
+            </div>
+            <button class="btn btn-secondary" id="adminLogoutBtn" type="button">Sign Out</button>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h3>Add New Vehicle</h3>
+              <form id="addVehicleForm" class="stack-form">
+                <div class="form-field">
+                  <label for="vehType">Vehicle Type</label>
+                  <select id="vehType">
+                    <option value="Car">Car</option>
+                    <option value="Bike">Bike</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="vehModel">Model Name</label>
+                  <input type="text" id="vehModel" minlength="2" maxlength="40" placeholder="e.g. Honda City" required />
+                </div>
+                <div class="form-field">
+                  <label for="vehRent">Rent Per Day (Rs)</label>
+                  <input type="number" id="vehRent" min="1" max="500000" step="0.01" placeholder="2200" required />
+                </div>
+                <div class="form-field">
+                  <label for="vehExtra" id="vehExtraLabel">Number of Seats (1 - 60)</label>
+                  <input type="number" id="vehExtra" min="1" max="2500" placeholder="5" required />
+                </div>
+                <button class="btn btn-primary" type="submit">Add Vehicle</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Revenue Summary</h3>
+              <div class="summary-list" id="adminRevenueSummary"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Manage Fleet</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Type</th>
+                    <th>Model</th>
+                    <th>Rent/Day</th>
+                    <th>Specs</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="adminFleetBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- RETURN MODAL -->
+  <div class="modal-backdrop hidden" id="returnModal">
+    <div class="modal-card">
+      <h3>Return Vehicle &amp; Generate Invoice</h3>
+      <p class="muted" id="returnModalInfo"></p>
+      <form id="returnForm" class="stack-form">
+        <input type="hidden" id="returnRentalId" />
+        <div class="form-field">
+          <label for="returnActualDays">Actual Days Used (1 - 730)</label>
+          <input type="number" id="returnActualDays" min="1" max="730" required />
+        </div>
+        <div class="estimate-box" id="returnPreviewBox"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="submit">Complete Return</button>
+          <button class="btn btn-secondary" id="closeReturnModal" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- INVOICE MODAL -->
+  <div class="modal-backdrop hidden" id="invoiceModal">
+    <div class="modal-card modal-wide">
+      <div class="card-header-row">
+        <h3 id="invoiceModalTitle">Printable Invoice</h3>
+        <button class="btn btn-ghost" id="closeInvoiceModal" type="button">Close</button>
+      </div>
+      <pre class="invoice-pre" id="invoiceTextContent"></pre>
+      <div class="btn-row no-print">
+        <button class="btn btn-primary" id="printInvoiceBtn" type="button">Print Invoice</button>
+        <button class="btn btn-secondary" id="downloadInvoiceBtn" type="button">Download .txt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

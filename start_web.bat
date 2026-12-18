@@ -1,0 +1,3 @@
+@echo off
+echo Starting Smart Vehicle Rental Web App on http://127.0.0.1:8000 ...
+py server.py

@@ -1,0 +1,69 @@
+PROJECT REPORT
+SMART VEHICLE RENTAL MANAGEMENT SYSTEM
+A Modular C++17 Object-Oriented Programming Console Application
+
+1. INTRODUCTION
+The Smart Vehicle Rental Management System is a menu-driven, modular C++17 application designed to manage a vehicle rental service. It separates declarations and implementations across multiple header (.h) and source (.cpp) files. Administrators can manage the fleet, search records, and review revenue summaries, while customers can register, search vehicles, rent vehicles, receive booking receipts, return vehicles with automated late-fee calculation, and generate printable invoices.
+
+2. OBJECTIVES
+- Organize the codebase into a clean multi-file C++ OOP architecture (include/ and src/).
+- Maintain cars and bikes with persistent text-file storage.
+- Provide robust input validation supporting multi-word names/models and safe numeric/phone checks.
+- Support vehicle and customer search and filtering.
+- Calculate base rental charges, late-return fees (1.5x daily rate per extra day), and printable invoices.
+- Demonstrate core Object-Oriented Programming concepts in C++.
+
+3. SOFTWARE REQUIREMENTS
+- Operating System: Windows / Linux
+- Language: C++17
+- Compiler: GCC / MinGW (g++ supporting -std=c++17)
+- Editor: Visual Studio Code (or any C++ IDE)
+- Storage: Text files in Data/ and printable invoices in Data/Invoices/
+
+4. MODULES
+- InputHelper (InputHelper.h / InputHelper.cpp): validated integer, double, phone, yes/no, and non-empty line inputs; pipe-delimiter protection.
+- Vehicle Hierarchy (Vehicle.h / Vehicle.cpp): abstract Vehicle base class with derived Car and Bike classes and safe file deserialization.
+- Customer Module (Customer.h / Customer.cpp): stores and validates customer ID, full name, and phone number.
+- Rental & Invoice Module (Rental.h / Rental.cpp): manages planned vs. actual days, calculates late fees, and formats booking receipts and final invoices.
+- RentalSystem Controller (RentalSystem.h / RentalSystem.cpp): coordinates menus, search/filtering, admin authentication, revenue summary, and file persistence.
+
+5. OOP CONCEPTS USED
+- Class and Object: Vehicle, Car, Bike, Customer, Rental, and RentalSystem.
+- Encapsulation: private/protected data members accessed via validated methods.
+- Inheritance: Car and Bike derive publicly from Vehicle.
+- Abstraction: Vehicle defines pure virtual functions (getType, getDetails, display) and cannot be instantiated directly.
+- Runtime Polymorphism: virtual functions are overridden in Car and Bike and dispatched via std::unique_ptr<Vehicle>.
+- Constructors & RAII: constructors initialize state; std::unique_ptr manages polymorphic vehicle memory safely.
+
+6. ALGORITHM / WORKING
+1. Ensure Data/ and Data/Invoices/ directories exist.
+2. Load saved vehicle, customer, and rental records (seed sample vehicles if empty).
+3. Display the main menu and validate user selection.
+4. Perform customer registration, vehicle viewing/search, rental booking, return & invoice export, history lookup, or admin operations.
+5. Persist updated records to Data/ text files and export final invoices to Data/Invoices/.
+6. Repeat until Exit is selected.
+
+7. TEST CASES
+- Invalid menu/numeric/phone input: displays clear validation error without crashing or looping infinitely.
+- Register customer with multi-word name: assigns sequential ID and saves to Data/customers.txt.
+- Search vehicles: filters accurately by model keyword, type (Car/Bike), availability, and maximum daily rent.
+- Rent available vehicle: marks vehicle rented, creates active rental, and prints booking receipt.
+- Return vehicle on time vs. late: computes base total and adds 1.5x daily rent per extra day when actualDays > plannedDays, then saves Data/Invoices/invoice_<id>.txt.
+- Admin remove vehicle: blocks removal if vehicle is currently rented; removes available vehicle safely.
+
+8. ADVANTAGES
+- Clean multi-file separation suitable for academic and real-world C++ projects.
+- Strong input validation prevents stream failures and data corruption.
+- Automated late-fee billing and printable invoice files reduce manual errors.
+- Persistent storage preserves records across program restarts.
+
+9. LIMITATIONS & FUTURE SCOPE
+- Admin credentials are hard-coded for academic demonstration.
+- Uses pipe-delimited text files instead of a relational SQL database.
+- Future scope: SQLite/PostgreSQL backend, date/calendar-based reservations, role-based hashed login, and GUI/Web frontend.
+
+10. HOW TO COMPILE & RUN
+Compile:
+  g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude src/main.cpp src/InputHelper.cpp src/Vehicle.cpp src/Customer.cpp src/Rental.cpp src/RentalSystem.cpp -o rental.exe
+Run on Windows:
+  .\rental.exe
